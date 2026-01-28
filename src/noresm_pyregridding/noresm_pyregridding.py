@@ -2,6 +2,7 @@ import numpy as np
 import xarray as xr
 import math
 import xesmf
+import logging
 
 
 def make_regridder_regular_to_coarsest_resolution(regrid_target1, regrid_target2):
@@ -87,7 +88,7 @@ def make_se_regridder(weight_file, regrid_method="conserved"):
 
 
 def regrid_ctsm_se_data(
-    regridder: xesmf.Regridder, ds_in: xr.Dataset, debug: bool
+    regridder: xesmf.Regridder, ds_in: xr.Dataset, logger: logging.Logger
 ) -> xr.Dataset:
 
     if regridder is None:
@@ -121,13 +122,11 @@ def regrid_ctsm_se_data(
     # normalize input vars by landfrac and also multiply FATES specific variable by FATES_FRACTION
     landfrac = ds_in["landfrac"].fillna(0)
     for var in vars_to_regrid:
-        if debug:
-            print(f"var is {var}")
         ds_in_copy[var] = (
             ds_in_copy[var].transpose(..., dimname).expand_dims("dummy", axis=-2)
         )
         if var not in exclude_normalization_vars:
-            print(f"var is {var}")
+            logger.debug(f" normalizing {var}")
 
             # multiply variable by landfrac
             ds_in_copy[var] = ds_in_copy[var] * ds_in_copy["landfrac"]
@@ -137,6 +136,7 @@ def regrid_ctsm_se_data(
                 ds_in_copy[var] = ds_in_copy[var] * ds_in_copy["FATES_FRACTION"]
 
     # regrid data
+    logger.debug(f" regridding {var}")
     ds_out = regridder(ds_in_copy.rename({"dummy": "lat", dimname: "lon"}))
 
     # normalize the mapped land data by dividing by the mapped land fraction
@@ -149,7 +149,7 @@ def regrid_ctsm_se_data(
 
 
 def regrid_cam_se_data(
-    regridder: xesmf.Regridder, ds_in: xr.Dataset, debug: bool
+    regridder: xesmf.Regridder, ds_in: xr.Dataset, logger: logging.Logger
 ) -> xr.Dataset:
 
     if regridder is None:
@@ -165,8 +165,7 @@ def regrid_cam_se_data(
     vars_to_regrid = [name for name in ds_in.data_vars if dimname in ds_in[name].dims]
 
     for var in vars_to_regrid:
-        if debug:
-            print(f"var is {var}")
+        logger.debug(f" regridding {var}")
         ds_in_copy[var] = (
             ds_in_copy[var].transpose(..., dimname).expand_dims("dummy", axis=-2)
         )

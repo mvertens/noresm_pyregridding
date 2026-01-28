@@ -80,6 +80,22 @@ def parse_arguments():
     # Error checks
     return args
 
+def _get_fates_fraction(inputdir, logger):
+
+    # fates_fraction is a dictionary of numpy arrays 
+    fates_fraction = {}
+
+    fates_fraction_files = list(inputdir.glob("*FATES_FRACTION*.nc"))
+    logger.info(f"fates_fraction_files are {str(fates_fraction_files)}")
+    for filepath in fates_fraction_files:
+        ds = xr.open_dataset(filepath)
+        date_str = str(filepath).split('.')[-2]
+        logger.info(f"FATES_FRACTION filepath is {filepath}")
+        logger.info(f"FATES_FRACTIONdate_str is {date_str}")
+        fates_fraction[date_str] = ds["FATES_FRACTION"]
+
+    return fates_fraction
+
 #++++++++++++++++++++++++++++++
 # main regridding script
 #++++++++++++++++++++++++++++++
@@ -94,6 +110,7 @@ def main():
         logging.basicConfig(
             level=logging.DEBUG, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
         )
+        logging.getLogger('numba').setLevel(logging.WARNING)
     else:
         logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -133,6 +150,7 @@ def main():
 
     # Determine input directory
     inputdir = Path(args.inputdir)
+    logger.info(f"inputdir is {inputdir}")
 
     # Determine output directories
     outputdir = Path(args.outputdir)
@@ -145,15 +163,21 @@ def main():
 
     # Determine list of files to regrid
     filelist = glob.glob(f"{inputdir}/*.nc")
+    filelist_size = len(filelist)
+    logger.info(f"size of input filelist is {filelist_size}") 
     if len(filelist) < 1:
         logger.error(f"No netcdf files found in {inputdir}")
-        logger.debug(f"filelist is {filelist}")
+        logger.info(f"filelist is {filelist}")
         for filepath in filelist:
             filename = filepath.split("/")[-1]
             logger.info(f" filename is {filename}") 
 
+    if args.realm == 'lnd':
+        fates_fraction_array = _get_fates_fraction(inputdir, logger) 
+
     # Loop over files in inut directory
     for filepath in filelist:
+
         # Find filename and output filename and check if file has already been regridded
         filename = filepath.split("/")[-1]
 
@@ -167,14 +191,16 @@ def main():
         # Regrid file
         logger.info(f"Regridding file {filepath}")
         data_in = xr.open_dataset(filepath)
+        date_str = str(filepath).split('.')[-2]
+        data_in = data_in.merge(fates_fraction_array[date_str])
 
         if not "ncol" in data_in.dims and not "lndgrid" in data_in.dims:
             raise ValueError("Neither ncol or lndgrid are on input data")
 
         if args.realm == 'atm':
-            data_regridded = noresm_pyregridding.regrid_cam_se_data(regridder, data_in, debug)
+            data_regridded = noresm_pyregridding.regrid_cam_se_data(regridder, data_in, logger)
         elif args.realm == 'lnd':
-            data_regridded = noresm_pyregridding.regrid_ctsm_se_data(regridder, data_in, debug)
+            data_regridded = noresm_pyregridding.regrid_ctsm_se_data(regridder, data_in, logger)
         logger.info(f"Successfully regridded file {filename}")
 
         # Write  out regridded file
