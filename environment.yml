@@ -1,0 +1,17 @@
+name: noresm-pyregridding
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python >=3.11
+  - numpy
+  - xarray
+  - netCDF4
+  - matplotlib
+  - cartopy
+  - xesmf
+  - dask-jobqueue
+  - pip
+  - pip:
+    - gents
+    
