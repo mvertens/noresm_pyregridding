@@ -51,7 +51,7 @@ def parse_arguments():
                         help="Turn on debug output (False by default).")
 
     parser.add_argument("--realm",
-                        choices=["atm","lnd"],
+                        choices=["atmos","land"],
                         help="Realm to process (required)",
                         required=True,)
 
@@ -172,7 +172,7 @@ def main():
             filename = filepath.split("/")[-1]
             logger.info(f" filename is {filename}") 
 
-    if args.realm == 'lnd':
+    if args.realm == 'land':
         fates_fraction_array = _get_fates_fraction(inputdir, logger) 
 
     # Loop over files in inut directory
@@ -197,9 +197,9 @@ def main():
         if not "ncol" in data_in.dims and not "lndgrid" in data_in.dims:
             raise ValueError("Neither ncol or lndgrid are on input data")
 
-        if args.realm == 'atm':
+        if args.realm == 'atmos':
             data_regridded = noresm_pyregridding.regrid_cam_se_data(regridder, data_in, logger)
-        elif args.realm == 'lnd':
+        elif args.realm == 'land':
             data_regridded = noresm_pyregridding.regrid_ctsm_se_data(regridder, data_in, logger)
         logger.info(f"Successfully regridded file {filename}")
 
