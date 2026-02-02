@@ -53,7 +53,7 @@ def parse_arguments():
                         required=True
                         )
     parser.add_argument("--realm",
-                        choices=["atm","lnd"],
+                        choices=["atmos","land"],
                         help="Realm to process - sets include patterns for time series (required)",
                         required=True
                         )
@@ -123,11 +123,11 @@ def main():
     debug = args.debug
 
     # Determine include patterns
-    if args.realm == "atm":
+    if args.realm == "atmos":
         include_patterns = ["*cam.h0a*"]
         frequency = "mon"
-    elif args.realm == "lnd":
-        include_patterns = ["*clm2.h0*"]
+    elif args.realm == "land":
+        include_patterns = ["*clm2.h0a*"]
         frequency = "mon"
 
     # Determine input directory
@@ -151,13 +151,12 @@ def main():
         logger.warning(f"No input files to process in {inputdir} with {include_patterns}")
         sys.exit(0)
 
-    # Create base HFCollection
-    hf_collection = HFCollection(inputdir, dask_client=client)
-    print(list(hf_collection))
-
     year_first = args.year_first
     year_last = args.year_last
     nstep = args.year_inc
+
+    # Create base HFCollection
+    hf_collection = HFCollection(inputdir, dask_client=client)
 
     for include_pattern in include_patterns:
         logger.info("Processing files with pattern: %s", include_pattern)
@@ -166,6 +165,10 @@ def main():
             logger.info(f"Processing from year {year} to year {year+nstep-1}")
             hfp_collection = hf_collection.include_patterns([include_pattern])
             hfp_collection = hfp_collection.include_years(year, year+nstep-1)
+
+            logger.info(f"files to process for year {year} are") 
+            for item in list(hfp_collection):
+                logger.info(f"{item}")
 
             # Reads metadata from all files matching this pattern
             # Gets variable names, dimensions, time information, etc.
