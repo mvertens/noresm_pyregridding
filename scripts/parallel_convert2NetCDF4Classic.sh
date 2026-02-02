@@ -21,9 +21,7 @@ mkdir -p "$OUTPUT_DIR"
 
 # How many jobs to run at once?  Use the number of CPU cores,
 # or set it manually (e.g., -j 12).
-DEFAULT_JOBS=6
-NUM_JOBS=${PARALLEL_JOBS:-${1:-$DEFAULT_JOBS}}
-echo "NUM_JOBS is $NUM_JOBS"
+NUM_JOBS=12
 
 # Export variables for the subshell that parallel spawns
 export OUTPUT_DIR
